@@ -176,6 +176,10 @@ function statusPage({
   <style>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
+    /* On html too, so body clips the scaled background itself. Otherwise phones
+       zoom out to fit it. */
+    html { overflow: hidden; background: #0e0f11; }
+
     body {
       position: relative;
       height: 100vh;
