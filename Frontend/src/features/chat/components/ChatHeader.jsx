@@ -9,7 +9,7 @@ const IconButton = ({ label, onClick, className = "", children }) => (
     onClick={onClick}
     aria-label={label}
     title={label}
-    className={`flex h-9 w-9 items-center justify-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-fg ${className}`}
+    className={`flex h-9 w-9 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-fg ${className}`}
   >
     {children}
   </button>
@@ -30,9 +30,14 @@ const ChatHeader = ({ title, onNewChat }) => {
         <Menu size={20} strokeWidth={1.5} />
       </IconButton>
 
-      {/* Desktop: sidebar collapsed */}
-      {collapsed && (
-        <div className="hidden items-center gap-1 md:flex">
+      {/* Desktop: revealed as the sidebar collapses, in step with it */}
+      <div
+        inert={!collapsed}
+        className={`hidden overflow-hidden transition-[width,opacity] duration-[280ms] ease-[var(--ease-out)] md:block ${
+          collapsed ? "w-[76px] opacity-100" : "w-0 opacity-0"
+        }`}
+      >
+        <div className="flex w-[76px] items-center gap-1">
           <IconButton label="Open sidebar" onClick={() => dispatch(toggleSidebar())}>
             <PanelLeftOpen size={18} strokeWidth={1.5} />
           </IconButton>
@@ -40,15 +45,15 @@ const ChatHeader = ({ title, onNewChat }) => {
             <SquarePen size={17} strokeWidth={1.5} />
           </IconButton>
         </div>
-      )}
+      </div>
 
       <div className="min-w-0 flex-1 px-1.5">
         {title ? (
-          <h2 className="truncate text-[14.5px] font-medium text-fg max-md:text-center">
+          <h2 key={title} className="animate-fade-in truncate text-[14.5px] font-medium text-fg max-md:text-center">
             {title}
           </h2>
         ) : (
-          <span className="flex max-md:justify-center md:hidden">
+          <span className="animate-fade-in flex max-md:justify-center md:hidden">
             <Wordmark />
           </span>
         )}

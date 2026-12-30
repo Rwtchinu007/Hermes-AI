@@ -1,13 +1,37 @@
-import { useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Square } from "lucide-react";
 
 const MAX_HEIGHT = 220;
 
 /**
+ * Grow a textarea with its content up to MAX_HEIGHT, then scroll. The height
+ * change is animated by CSS (.composer-input) unless `animate` is false.
+ */
+function fitHeight(el, animate) {
+  const from = el.offsetHeight;
+  const { transition } = el.style;
+  el.style.transition = "none";
+  el.style.height = "auto";
+  const full = el.scrollHeight;
+  const to = Math.min(full, MAX_HEIGHT);
+
+  if (animate && Math.abs(to - from) > 1) {
+    el.style.height = `${from}px`;
+    void el.offsetHeight; // commit the start height before animating
+  } else {
+    el.style.height = `${to}px`;
+    void el.offsetHeight;
+  }
+  el.style.transition = transition;
+  el.style.height = `${to}px`;
+  el.style.overflowY = full > MAX_HEIGHT ? "auto" : "hidden";
+}
+
+/**
  * Message composer: auto-growing textarea, Enter to send,
  * Shift+Enter for a new line, Stop button while generating.
- * The keyboard hint sits below the card and only shows on focus;
- * otherwise `footer` (e.g. the disclaimer) is shown in that spot.
+ * `footer` (e.g. the disclaimer) sits below the card; while generating,
+ * the "Esc to stop" hint takes its place.
  */
 const Composer = ({
   value,
@@ -22,27 +46,42 @@ const Composer = ({
 }) => {
   const [focused, setFocused] = useState(false);
   const canSend = value.trim().length > 0 && !generating;
+  const mounted = useRef(false);
 
-  // Grow with content up to MAX_HEIGHT, then scroll
   useLayoutEffect(() => {
-    const el = inputRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, MAX_HEIGHT)}px`;
-    el.style.overflowY = el.scrollHeight > MAX_HEIGHT ? "auto" : "hidden";
+    if (inputRef.current) fitHeight(inputRef.current, mounted.current);
+    mounted.current = true;
   }, [value, inputRef]);
 
-  const submit = (event) => {
-    event?.preventDefault();
-    if (canSend) onSubmit();
-  };
+  // Text wraps differently when the width changes (window, sidebar)
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return undefined;
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fitHeight(el, false);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [inputRef]);
 
-  const hint = generating ? "Esc to stop generating" : "Shift + Enter for a new line";
+  const submit = useCallback(
+    (event) => {
+      event?.preventDefault();
+      if (canSend) onSubmit();
+    },
+    [canSend, onSubmit],
+  );
+
+  const showHint = generating && focused;
+  const buttonLabel = generating ? "Stop generating" : "Send message";
 
   return (
     <form onSubmit={submit} className="w-full">
       <div
-        className={`flex items-end gap-2 rounded-2xl border bg-surface py-2 pl-4 pr-2 shadow-[var(--shadow-sm)] transition-colors duration-150 ease-out ${
+        className={`flex items-end gap-2 rounded-[28px] border bg-surface py-2 pl-5 pr-2 shadow-[var(--shadow-sm)] transition-colors duration-150 ease-out ${
           focused ? "border-accent/40 shadow-blue" : "border-line hover:border-blue-line"
         }`}
       >
@@ -69,48 +108,55 @@ const Composer = ({
             }
           }}
           placeholder={placeholder}
-          className="hermes-scrollbar block max-h-[220px] min-h-[40px] flex-1 resize-none bg-transparent py-2 text-[15px] leading-6 text-fg outline-none placeholder:text-muted"
+          className="composer-input hermes-scrollbar block max-h-[220px] min-h-[40px] flex-1 resize-none bg-transparent py-2 text-[15px] leading-6 text-fg outline-none placeholder:text-muted"
         />
 
-        {generating ? (
-          <button
-            type="button"
-            onClick={onStop}
-            aria-label="Stop generating"
-            title="Stop generating"
-            className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-fg text-bg transition-opacity duration-150 hover:opacity-85"
-          >
-            <Square size={12} fill="currentColor" strokeWidth={0} />
-          </button>
-        ) : (
-          <button
-            type="submit"
-            disabled={!canSend}
-            aria-label="Send message"
-            title="Send message"
-            className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent transition-[background-color,opacity,transform] duration-150 ease-out hover:scale-105 hover:opacity-90 active:scale-95 disabled:hover:scale-100 disabled:bg-surface-3 disabled:text-muted disabled:hover:opacity-100"
-          >
-            <ArrowUp size={18} strokeWidth={1.75} />
-          </button>
-        )}
+        {/* One button for both actions, so its colour and icon can cross-fade */}
+        <button
+          type={generating ? "button" : "submit"}
+          onClick={generating ? onStop : undefined}
+          disabled={!generating && !canSend}
+          aria-label={buttonLabel}
+          title={buttonLabel}
+          className={`relative mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-[background-color,color,opacity,scale] duration-200 ease-out active:scale-95 disabled:active:scale-100 ${
+            generating
+              ? "bg-fg text-bg hover:opacity-85"
+              : canSend
+                ? "bg-accent text-on-accent hover:opacity-90"
+                : "bg-surface-3 text-muted"
+          }`}
+        >
+          <ArrowUp
+            size={18}
+            strokeWidth={1.75}
+            className={`absolute transition-[opacity,scale] duration-200 ease-out ${
+              generating ? "scale-75 opacity-0" : "scale-100 opacity-100"
+            }`}
+          />
+          <Square
+            size={12}
+            fill="currentColor"
+            strokeWidth={0}
+            className={`absolute transition-[opacity,scale] duration-200 ease-out ${
+              generating ? "scale-100 opacity-100" : "scale-75 opacity-0"
+            }`}
+          />
+        </button>
       </div>
 
-      {/* Hint (on focus) / footer, sharing one line so nothing jumps */}
-      <div className="relative mt-2 h-4 text-center text-[12px] leading-4 text-muted">
-        <span
-          className={`absolute inset-0 transition-opacity duration-150 ${focused ? "opacity-100" : "opacity-0"}`}
-          aria-hidden={!focused}
-        >
-          {hint}
-        </span>
-        {footer && (
-          <span
-            className={`absolute inset-0 transition-opacity duration-150 ${focused ? "opacity-0" : "opacity-100"}`}
-          >
+      {footer && (
+        <div className="animate-fade-in relative mt-2 text-center text-[12px] leading-4 text-muted">
+          <p className={`transition-opacity duration-150 ${showHint ? "opacity-0" : "opacity-100"}`}>
             {footer}
-          </span>
-        )}
-      </div>
+          </p>
+          <p
+            aria-hidden={!showHint}
+            className={`absolute inset-0 transition-opacity duration-150 ${showHint ? "opacity-100" : "opacity-0"}`}
+          >
+            Esc to stop generating
+          </p>
+        </div>
+      )}
     </form>
   );
 };

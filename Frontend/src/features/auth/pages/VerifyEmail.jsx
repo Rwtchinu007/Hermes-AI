@@ -21,7 +21,7 @@ const VerifyEmail = () => {
       }
     >
       <div className="flex flex-col items-center">
-        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl border border-[#e08d2e]/30 bg-[#e08d2e]/10 text-[#f0a044] shadow-[0_0_40px_rgba(224,141,46,0.25)]">
+        <div className="mb-6 flex h-14 w-14 max-md:mb-4 max-md:h-12 max-md:w-12 items-center justify-center rounded-xl border border-[#fff4b3]/30 bg-[#fff4b3]/10 text-[#fff4b3] shadow-[0_0_40px_rgba(255,244,179,0.25)]">
           <MailCheck size={26} strokeWidth={1.5} />
         </div>
 
@@ -32,7 +32,7 @@ const VerifyEmail = () => {
 
         <Link
           to="/login"
-          className="mt-6 flex h-10 w-full items-center justify-center gap-2 rounded-md bg-white text-[13px] font-semibold text-black transition-colors hover:bg-[#f4f1ec]"
+          className="mt-6 flex h-10 max-md:h-[38px] w-full items-center justify-center gap-2 rounded-md bg-white text-[13px] font-semibold text-black max-md:font-medium hover:bg-[#f4f1ec]"
         >
           <ArrowLeft size={16} strokeWidth={1.5} />
           Back to sign in

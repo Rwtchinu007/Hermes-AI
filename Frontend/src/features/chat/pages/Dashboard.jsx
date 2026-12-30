@@ -11,11 +11,12 @@ import {
   toggleSidebar,
 } from "../../ui/ui.slice";
 import { useIsDesktop } from "../../ui/hooks/useMediaQuery";
+import StageTransition from "../../ui/motion/StageTransition";
 
 import Sidebar from "../components/Sidebar";
 import ChatHeader from "../components/ChatHeader";
 import Composer from "../components/Composer";
-import EmptyState from "../components/EmptyState";
+import { WelcomeGreeting, WelcomeSuggestions } from "../components/EmptyState";
 import MessageList from "../components/MessageList";
 import SettingsDialog from "../components/SettingsDialog";
 import CommandPalette from "../components/CommandPalette";
@@ -39,17 +40,25 @@ const Dashboard = () => {
 
   const [chatInput, setChatInput] = useState("");
   const composerRef = useRef(null);
+  const stageRef = useRef(null);
 
-  const chats = useSelector((state) => state.chat.chats);
+  // Only what the page needs: message content is read by MessageList, so
+  // streaming doesn't re-render the page, the sidebar or the composer
   const currentChatId = useSelector((state) => state.chat.currentChatId);
   const listLoaded = useSelector((state) => state.chat.listLoaded);
-  const phase = useSelector((state) =>
-    currentChatId ? state.chat.generating[currentChatId] : undefined,
+  const generating = useSelector((state) =>
+    Boolean(state.chat.generating[state.chat.currentChatId]),
   );
-
-  const currentChat = currentChatId ? chats[currentChatId] : null;
-  const generating = Boolean(phase);
-  const hasMessages = Boolean(currentChat?.messages.length) || (currentChat && !currentChat.loaded);
+  const hasMessages = useSelector((state) => {
+    const open = state.chat.chats[state.chat.currentChatId];
+    return Boolean(open && (open.messages.length || !open.loaded));
+  });
+  const title = useSelector((state) => state.chat.chats[state.chat.currentChatId]?.title);
+  // Stays the same when a new chat's temporary id becomes the server's id
+  const viewId = useSelector(
+    (state) =>
+      state.chat.chats[state.chat.currentChatId]?.viewId ?? state.chat.currentChatId,
+  );
 
   // ==========================================
   // GET ALL CHATS
@@ -209,13 +218,13 @@ const Dashboard = () => {
       onStop={handleStop}
       generating={generating}
       inputRef={composerRef}
-      placeholder={hasMessages ? "Reply to Hermes" : "How can I help you today?"}
+      placeholder={hasMessages ? "Reply to Hermes" : "What can I help you with today?"}
       footer={hasMessages ? "Hermes can make mistakes. Check important information." : null}
     />
   );
 
   return (
-    <main className="flex h-[100dvh] w-full overflow-hidden bg-bg text-fg">
+    <main className="flex h-[100dvh] w-full overflow-hidden bg-[image:var(--page)] bg-bg text-fg">
       <Sidebar
         onNewChat={handleNewChat}
         onOpenChat={handleOpenChat}
@@ -225,32 +234,42 @@ const Dashboard = () => {
 
       <section className="relative flex min-w-0 flex-1 flex-col">
         <ChatHeader
-          title={hasMessages ? currentChat?.title : null}
+          title={hasMessages ? title : null}
           onNewChat={handleNewChat}
         />
 
-        {hasMessages ? (
-          <>
+        {/* The composer keeps its place in the tree in both layouts, so its
+            text, focus and height carry over while it moves */}
+        <div
+          ref={stageRef}
+          className={`flex min-h-0 flex-1 flex-col ${
+            hasMessages ? "" : "hermes-scrollbar overflow-y-auto"
+          }`}
+        >
+          {hasMessages ? (
             <MessageList
-              chat={currentChat}
-              phase={phase}
-              generating={generating}
+              key={viewId}
               onRegenerate={handleRegenerate}
               onRetry={handleRetry}
               onFeedback={handleFeedback}
             />
+          ) : (
+            <WelcomeGreeting />
+          )}
 
-            <div className="relative shrink-0 px-3 pb-[max(8px,env(safe-area-inset-bottom))] sm:px-6">
-              {/* Fade the conversation into the composer */}
-              <div className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-bg to-transparent" />
-              <div className="mx-auto w-full max-w-[720px]">{composer}</div>
-            </div>
-          </>
-        ) : (
-          <div className="hermes-scrollbar min-h-0 flex-1 overflow-y-auto">
-            <EmptyState composer={composer} onSuggestion={handleSuggestion} />
-          </div>
-        )}
+          <StageTransition
+            key="composer"
+            stageRef={stageRef}
+            layout={hasMessages ? "chat" : "welcome"}
+            className={`relative z-10 shrink-0 px-3 sm:px-6 ${
+              hasMessages ? "pb-[max(8px,env(safe-area-inset-bottom))]" : ""
+            }`}
+          >
+            <div className="mx-auto w-full max-w-[720px]">{composer}</div>
+          </StageTransition>
+
+          {!hasMessages && <WelcomeSuggestions onSuggestion={handleSuggestion} />}
+        </div>
       </section>
 
       <SettingsDialog />

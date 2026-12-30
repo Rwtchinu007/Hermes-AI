@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { PanelLeftClose, Search, SquarePen, X } from "lucide-react";
 
@@ -19,6 +19,23 @@ const STROKE = 1.5;
 
 const isMac =
   typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+
+// The list only shows titles and order. Ignoring message content here keeps
+// the sidebar still while an answer streams.
+const sameChatList = (a, b) => {
+  if (a === b) return true;
+  const ids = Object.keys(a);
+  return (
+    ids.length === Object.keys(b).length &&
+    ids.every(
+      (id) =>
+        b[id] &&
+        a[id].title === b[id].title &&
+        a[id].lastUpdated === b[id].lastUpdated &&
+        a[id].isTemp === b[id].isTemp,
+    )
+  );
+};
 
 const ListSkeleton = () => (
   <div className="space-y-3 px-3 pt-3" aria-hidden="true">
@@ -51,7 +68,7 @@ const Sidebar = ({ onNewChat, onOpenChat, onRenameChat, onDeleteChat }) => {
   const dispatch = useDispatch();
   const isDesktop = useIsDesktop();
 
-  const chats = useSelector((state) => state.chat.chats);
+  const chats = useSelector((state) => state.chat.chats, sameChatList);
   const currentChatId = useSelector((state) => state.chat.currentChatId);
   const generating = useSelector((state) => state.chat.generating);
   const listLoaded = useSelector((state) => state.chat.listLoaded);
@@ -83,7 +100,7 @@ const Sidebar = ({ onNewChat, onOpenChat, onRenameChat, onDeleteChat }) => {
       <div
         onClick={closeMobile}
         aria-hidden="true"
-        className={`fixed inset-0 z-40 bg-overlay transition-opacity duration-200 ease-out md:hidden ${
+        className={`fixed inset-0 z-40 bg-overlay transition-opacity duration-[280ms] ease-[var(--ease-out)] md:hidden ${
           mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       />
@@ -91,13 +108,16 @@ const Sidebar = ({ onNewChat, onOpenChat, onRenameChat, onDeleteChat }) => {
       <aside
         aria-label="Chat history"
         inert={!visible}
-        className={`fixed inset-y-0 left-0 z-50 flex shrink-0 overflow-hidden border-[var(--sidebar-edge)] bg-sidebar transition-[transform,width] duration-200 ease-out md:relative md:z-auto md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex shrink-0 overflow-hidden bg-sidebar transition-[translate,width,box-shadow] duration-[280ms] ease-[var(--ease-out)] md:relative md:z-auto md:translate-x-0 ${
           mobileOpen ? "translate-x-0 shadow-float" : "-translate-x-full"
-        } ${collapsed ? "md:w-0 md:border-r-0" : "md:border-r md:shadow-[var(--sidebar-edge-shadow)]"}`}
+        } md:shadow-[var(--sidebar-edge-shadow)]`}
         style={{ width: isDesktop ? (collapsed ? 0 : SIDEBAR_WIDTH) : SIDEBAR_WIDTH }}
       >
+        {/* Fixed width: the content is revealed and covered, never squeezed */}
         <div
-          className="flex h-full flex-col pt-[env(safe-area-inset-top)]"
+          className={`flex h-full flex-col border-[var(--sidebar-edge)] pt-[env(safe-area-inset-top)] transition-opacity duration-200 ease-out md:border-r ${
+            visible ? "opacity-100" : "md:opacity-0"
+          }`}
           style={{ width: SIDEBAR_WIDTH, minWidth: SIDEBAR_WIDTH }}
         >
           {/* Header */}
@@ -151,7 +171,7 @@ const Sidebar = ({ onNewChat, onOpenChat, onRenameChat, onDeleteChat }) => {
                   <div className="space-y-px">
                     {group.chats.map((chat) => (
                       <ChatListItem
-                        key={chat.id}
+                        key={chat.viewId ?? chat.id}
                         chat={chat}
                         active={chat.id === currentChatId}
                         generating={Boolean(generating[chat.id])}
@@ -191,4 +211,4 @@ const Sidebar = ({ onNewChat, onOpenChat, onRenameChat, onDeleteChat }) => {
   );
 };
 
-export default Sidebar;
+export default memo(Sidebar);

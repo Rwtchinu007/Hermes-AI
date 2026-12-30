@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useEffect, useState } from "react";
 import {
   Check,
   CircleAlert,
@@ -15,6 +15,19 @@ import MarkdownRenderer from "../../../app/MarkdownRenderer";
 import { HermesMark } from "../../ui/components/Logo";
 import { useCopy } from "../../ui/hooks/useCopy";
 
+// Messages that already made their entrance, so returning to a conversation
+// doesn't replay it
+const entered = new Set();
+
+/** Entrance class for messages created in this session (saved ones have an id). */
+const useEntrance = ({ id, localId }) => {
+  const [enter] = useState(() => !id && !entered.has(localId));
+  useEffect(() => {
+    entered.add(localId);
+  }, [localId]);
+  return enter ? "animate-fade-up" : "";
+};
+
 const PHASE_LABEL = {
   waiting: "Thinking",
   searching: "Searching the web",
@@ -24,8 +37,8 @@ const PHASE_LABEL = {
 /** Shown while waiting for the first token. Driven by real socket events. */
 export const ThinkingIndicator = ({ phase }) =>
   phase === "searching" ? (
-    <div className="flex h-7 items-center gap-2 text-[14px] text-muted" role="status" aria-live="polite">
-      <Globe size={15} strokeWidth={STROKE} className="animate-pulse" />
+    <div className="animate-fade-in flex h-7 items-center gap-2 text-[14px] text-muted" role="status" aria-live="polite">
+      <Globe size={15} strokeWidth={STROKE} />
       <span className="hermes-shimmer-text">{PHASE_LABEL.searching}…</span>
     </div>
   ) : (
@@ -72,7 +85,7 @@ const CopyButton = ({ text, label = "Copy" }) => {
 // ==========================================
 
 const UserMessage = ({ message }) => (
-  <div className="animate-fade-up group flex flex-col items-end">
+  <div className={`${useEntrance(message)} group flex flex-col items-end`}>
     <div className="max-w-[80%] rounded-2xl border border-bubble-border bg-bubble px-4 py-2.5 shadow-bubble text-[15px] leading-[1.6] text-fg">
       <p className="whitespace-pre-wrap break-words">{message.content}</p>
     </div>
@@ -89,7 +102,6 @@ const UserMessage = ({ message }) => (
 const AssistantMessage = ({
   message,
   phase,
-  isLast,
   canRegenerate,
   onRegenerate,
   onRetry,
@@ -102,8 +114,8 @@ const AssistantMessage = ({
   const waitingForFirstToken = streaming && !message.content;
 
   return (
-    <div className="animate-fade-up group flex gap-3 sm:gap-4">
-      <HermesMark size={26} className="mt-0.5 !hidden sm:!inline-flex" />
+    <div className={`${useEntrance(message)} group flex gap-3 sm:gap-4`}>
+      <HermesMark size={22} className="mt-0.5 !hidden sm:!inline-flex" />
 
       <div className="min-w-0 flex-1">
         {waitingForFirstToken ? (
@@ -111,8 +123,7 @@ const AssistantMessage = ({
         ) : (
           message.content && (
             <div className="hermes-prose">
-              <MarkdownRenderer content={message.content} />
-              {streaming && <span className="hermes-caret" aria-hidden="true" />}
+              <MarkdownRenderer content={message.content} streaming={streaming} />
             </div>
           )
         )}
@@ -145,8 +156,16 @@ const AssistantMessage = ({
           </div>
         )}
 
-        {finished && message.content && (
-          <div className="-ml-1.5 mt-2 flex items-center gap-0.5 opacity-100 transition-opacity duration-150 ease-out focus-within:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100">
+        {/* Present while streaming too (hidden), so finishing doesn't shift the page */}
+        {(streaming || (finished && message.content)) && (
+          <div
+            inert={streaming}
+            className={`-ml-1.5 mt-2 flex h-8 items-center gap-0.5 transition-opacity duration-200 ease-out ${
+              streaming
+                ? "opacity-0"
+                : "opacity-100 focus-within:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+            }`}
+          >
             <CopyButton text={message.content} label="Copy response" />
             {message.id && (
               <>
@@ -174,7 +193,7 @@ const AssistantMessage = ({
                 </ActionButton>
               </>
             )}
-            {isLast && canRegenerate && (
+            {canRegenerate && (
               <ActionButton label="Regenerate response" onClick={onRegenerate}>
                 <RotateCcw size={15} strokeWidth={STROKE} />
               </ActionButton>

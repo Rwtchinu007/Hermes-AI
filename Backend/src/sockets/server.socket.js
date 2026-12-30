@@ -1,3 +1,4 @@
+import { getAllowedOrigins } from "../config/allowedOrigins.js";
 import { Server } from "socket.io";
 
 let io;
@@ -12,7 +13,7 @@ const generationKey = (socketId, chatId) => `${socketId}:${chatId}`;
 export function initSocket(httpServer) {
   io = new Server(httpServer, {
     cors: {
-      origin: process.env.FRONTEND_URL || "http://localhost:5173",
+      origin: getAllowedOrigins(),
       credentials: true,
     },
   });

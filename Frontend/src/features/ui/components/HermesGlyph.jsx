@@ -1,48 +1,32 @@
-import { useId } from "react";
-
 /*
-  Vector Hermes mark: two angled pillars joined by a flowing swoosh
-  (a clean redraw of the favicon "H", with no background box).
+  Vector Hermes mark: an "H" drawn as one continuous line, in currentColor.
+  The line gets proportionally heavier at small sizes so it stays crisp in
+  the sidebar, and settles to the original fine weight when shown large.
 */
+const VIEW_HEIGHT = 158;
+const FINE_STROKE = 3.4;
+const MAX_STROKE = 8;
+const TARGET_PX = 1.15;
+
+const MARK_PATH =
+  "M-41.6 0L-51.4 0A11 11 0 0 1 -62.4 -11L-62.4 -63.4A11 11 0 0 1 -51.4 -74.4L-31.8 -74.4A11 11 0 0 1 -20.8 -63.4L-20.8 -23A11 11 0 0 0 -9.8 -12L51.4 -12A11 11 0 0 0 62.4 -23L62.4 -51.5A11 11 0 0 0 51.4 -62.5L31.8 -62.5A11 11 0 0 0 20.8 -51.5L20.8 -11A11 11 0 0 1 9.8 0L-9.8 0A11 11 0 0 0 -20.8 11L-20.8 51.5A11 11 0 0 1 -31.8 62.5L-51.4 62.5A11 11 0 0 1 -62.4 51.5L-62.4 23A11 11 0 0 1 -51.4 12L9.8 12A11 11 0 0 1 20.8 23L20.8 63.4A11 11 0 0 0 31.8 74.4L51.4 74.4A11 11 0 0 0 62.4 63.4L62.4 11A11 11 0 0 0 51.4 0L41.6 0";
+
 const HermesGlyph = ({ size = 34, className = "" }) => {
-  const id = useId().replace(/:/g, "");
+  const stroke = Math.min(
+    MAX_STROKE,
+    Math.max(FINE_STROKE, (TARGET_PX * VIEW_HEIGHT) / size),
+  );
+
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 48 48"
+      viewBox="-79 -79 158 158"
       fill="none"
       aria-hidden="true"
       className={className}
     >
-      <defs>
-        <linearGradient id={`hg-${id}`} x1="10" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ffc076" />
-          <stop offset="0.55" stopColor="#f2994a" />
-          <stop offset="1" stopColor="#d9703f" />
-        </linearGradient>
-      </defs>
-      {/* Left pillar: angled top and bottom */}
-      <path
-        d="M12 8.5 18.5 12.4V35.6L12 39.5Z"
-        fill={`url(#hg-${id})`}
-        stroke={`url(#hg-${id})`}
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-      />
-      {/* Right pillar: mirrored */}
-      <path
-        d="M36 8.5 29.5 12.4V35.6L36 39.5Z"
-        fill={`url(#hg-${id})`}
-        stroke={`url(#hg-${id})`}
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-      />
-      {/* Flowing crossbar swoosh */}
-      <path
-        d="M5.5 15C9.8 23.6 17 26 24.3 26.6c6.6.6 12 3.3 17.7 10.4-6.8-4.2-12-5.4-18.3-6C15.9 30.3 8.8 26.4 5.5 15Z"
-        fill={`url(#hg-${id})`}
-      />
+      <path d={MARK_PATH} stroke="currentColor" strokeWidth={stroke} />
     </svg>
   );
 };

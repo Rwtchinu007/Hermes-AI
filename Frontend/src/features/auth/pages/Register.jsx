@@ -95,7 +95,7 @@ const Register = () => {
 
       <Divider />
 
-      <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-3.5 max-md:space-y-2.5" noValidate>
         <FormError message={formError} attempt={attempt} />
 
         <Field label="Username" id="username" error={errors.username} attempt={attempt}>
@@ -138,7 +138,7 @@ const Register = () => {
               setPassword(event.target.value);
               clearField("password");
             }}
-              placeholder="6+ characters"
+              placeholder="Min. 6"
               invalid={Boolean(errors.password)}
             />
           </Field>

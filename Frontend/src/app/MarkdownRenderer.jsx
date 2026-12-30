@@ -1,4 +1,4 @@
-import React, { memo } from "react";
+import { memo, useDeferredValue, useMemo } from "react";
 
 import ReactMarkdown from "react-markdown";
 
@@ -15,6 +15,7 @@ import { Copy, Check } from "lucide-react";
 import "katex/dist/katex.min.css";
 
 import { useCopy } from "../features/ui/hooks/useCopy";
+import { rehypeWords, settleTail, splitBlocks } from "./streamingMarkdown";
 
 /* =========================================================
    HERMES SYNTAX THEME
@@ -127,26 +128,49 @@ const components = {
 
 const remarkPlugins = [remarkGfm, remarkMath];
 const rehypePlugins = [rehypeKatex];
+const liveRehypePlugins = [rehypeKatex, rehypeWords];
 
 /* =========================================================
    MARKDOWN RENDERER
+   The answer is rendered block by block. While it streams, only the last
+   block is parsed again; finished blocks are left untouched.
 ========================================================= */
 
-const MarkdownRenderer = ({ content }) => (
-  <ReactMarkdown
-    remarkPlugins={remarkPlugins}
-    rehypePlugins={rehypePlugins}
-    components={components}
-  >
-    {content}
-  </ReactMarkdown>
-);
+const Block = memo(function Block({ content, live }) {
+  return (
+    <ReactMarkdown
+      remarkPlugins={remarkPlugins}
+      rehypePlugins={live ? liveRehypePlugins : rehypePlugins}
+      components={components}
+    >
+      {live ? settleTail(content) : content}
+    </ReactMarkdown>
+  );
+});
+
+const Blocks = memo(function Blocks({ content, streaming }) {
+  const blocks = useMemo(() => splitBlocks(content), [content]);
+  return blocks.map((block, index) => (
+    <Block
+      key={index}
+      content={block}
+      live={streaming && index === blocks.length - 1}
+    />
+  ));
+});
+
+const MarkdownRenderer = ({ content, streaming = false }) => {
+  // Low priority: typing and scrolling stay responsive on long answers
+  const deferred = useDeferredValue(content);
+  return <Blocks content={deferred} streaming={streaming} />;
+};
 
 /* =========================================================
    CODE BLOCK
 ========================================================= */
 
-const CodeBlock = ({ language, code }) => {
+// Memoized: highlighting is the most expensive part of an answer
+const CodeBlock = memo(function CodeBlock({ language, code }) {
   const [copied, copy] = useCopy(2000);
 
   return (
@@ -198,6 +222,6 @@ const CodeBlock = ({ language, code }) => {
       </div>
     </div>
   );
-};
+});
 
-export default memo(MarkdownRenderer);
+export default MarkdownRenderer;

@@ -102,7 +102,7 @@ Hermes.ai is a ChatGPT-style web app. A user signs up (with email or Google), ve
 |---|---|
 | Frontend | React 19, Vite, Redux Toolkit, React Router, Tailwind CSS 4, Axios, socket.io-client, react-markdown (remark-gfm, remark-math, rehype-katex), react-syntax-highlighter, lucide-react |
 | Backend | Node.js (ES modules), Express 5, Socket.IO, Mongoose, JWT, bcryptjs, express-validator, morgan |
-| AI | LangChain agent, Google Gemini (answers), Mistral (chat titles), Tavily (web search tool), Zod |
+| AI | LangChain agent, Google Gemini (answers), Groq (chat titles), Tavily (web search tool), Zod |
 | Email | Brevo transactional email API |
 | Auth | Email and password, Google OAuth (`google-auth-library`) |
 | Database | MongoDB |
@@ -166,7 +166,7 @@ Hermes AI/
 
 - Node.js 20 or newer, and npm
 - A MongoDB database (local, or free on [MongoDB Atlas](https://www.mongodb.com/atlas))
-- API keys for Google Gemini, Mistral and Tavily, and a Brevo account (see [section 9](#9-setting-up-third-party-services))
+- API keys for Google Gemini, Groq and Tavily, and a Brevo account (see [section 9](#9-setting-up-third-party-services))
 
 ### 1. Install
 
@@ -227,7 +227,7 @@ All variables go in `Backend/.env` (template: [`Backend/.env.example`](Backend/.
 | `NODE_ENV` | No | Set `production` in deployment so the auth cookie is `Secure` |
 | `GEMINI_API_KEY` | Yes | Main chat model |
 | `GEMINI_MODELS` | No | Comma-separated Gemini models tried in order (default: `gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash,gemini-flash-lite-latest`) |
-| `MISTRAL_API_KEY` | Yes | Chat title generation |
+| `GROQ_API_KEY` | Yes | Chat title generation |
 | `TAVILY_API_KEY` | Yes | Internet search tool |
 | `BREVO_API_KEY` | Yes | Sends verification emails |
 | `MAIL_FROM` | Yes | Sender address, verified in Brevo |
@@ -239,7 +239,7 @@ All variables go in `Backend/.env` (template: [`Backend/.env.example`](Backend/.
 | Service | Where to get it | What you need |
 |---|---|---|
 | Gemini | [aistudio.google.com](https://aistudio.google.com/) | API key |
-| Mistral | [console.mistral.ai](https://console.mistral.ai/) | API key |
+| Groq | [console.groq.com](https://console.groq.com/keys) | API key |
 | Tavily | [tavily.com](https://tavily.com/) | API key |
 | MongoDB Atlas | [mongodb.com/atlas](https://www.mongodb.com/atlas) | Connection string |
 

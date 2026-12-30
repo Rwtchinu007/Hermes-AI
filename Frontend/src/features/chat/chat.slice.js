@@ -72,6 +72,9 @@ const chatSlice = createSlice({
       const { chatId, title, isTemp = false } = action.payload;
       state.chats[chatId] = {
         id: chatId,
+        // Survives the swap to the server's id, so the UI can treat the
+        // temporary and the saved chat as one continuous conversation
+        viewId: chatId,
         title,
         messages: [],
         loaded: true,

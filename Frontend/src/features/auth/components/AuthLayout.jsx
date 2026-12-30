@@ -11,16 +11,15 @@ const Showcase = () => (
       alt=""
       className="absolute inset-0 h-full w-full object-cover object-[75%_50%]"
     />
-    {/* Soft warm glow behind the monitor */}
-    <div className="auth-glow pointer-events-none absolute left-[55%] top-[52%] h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff9a3c]/25 blur-3xl" />
-    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+    <div className="absolute inset-0 bg-linear-to-t from-black/65 to-transparent to-45%" />
 
-    <div className="absolute inset-x-8 bottom-8">
-      <p className="text-[20px] font-semibold tracking-[-0.02em] text-white">
-        Think. Create. Explore.
+    {/* Last line sits level with the form's footer */}
+    <div className="absolute bottom-7 left-10 whitespace-nowrap">
+      <p className="text-[21px] leading-[22px] font-medium tracking-[-0.03em] text-[#f6f1ea]">
+        Think it. Ask it. Know it.
       </p>
-      <p className="mt-1 text-[13px] text-white/60">
-        Your AI companion, connected to the live web.
+      <p className="mt-1.5 text-[12.5px] leading-5 text-[#f6f1ea]/75">
+        Your AI, connected to the live web.
       </p>
     </div>
   </div>
@@ -34,7 +33,7 @@ const Showcase = () => (
 const AuthLayout = ({ title, subtitle, children, footer }) => (
   <main
     data-theme="dark"
-    className="relative flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#0b0b0b] p-4 text-fg sm:p-8 lg:p-10"
+    className="relative flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#0e0f11] p-4 font-auth text-fg sm:p-8 lg:p-10"
   >
     {/* Background artwork */}
     <img
@@ -45,34 +44,36 @@ const AuthLayout = ({ title, subtitle, children, footer }) => (
     />
     <div className="pointer-events-none absolute inset-0 bg-black/55" />
 
-    <div className="auth-card relative z-10 grid max-h-full w-full max-w-[980px] overflow-hidden rounded-2xl border border-white/20 bg-white/[0.03] shadow-[0_30px_80px_rgba(0,0,0,0.55)] backdrop-blur-[6px] md:h-full md:max-h-[620px] md:grid-cols-2">
+    <div className="relative z-10 grid max-h-full w-full max-w-[980px] max-md:max-w-[330px] overflow-hidden rounded-2xl border border-white/20 bg-white/[0.03] shadow-[0_30px_80px_rgba(0,0,0,0.55)] backdrop-blur-[6px] md:h-full md:max-h-[664px] md:grid-cols-2">
       {/* Form panel (scrolls internally only on very short screens) */}
-      <div className="hermes-scrollbar flex min-h-0 flex-col overflow-y-auto bg-black/70 px-6 py-6 sm:px-10 sm:py-7">
+      <div className="hermes-scrollbar flex min-h-0 flex-col overflow-y-auto bg-[#0e0f11]/80 px-5 py-5 md:px-10 md:py-7">
         <Link
           to="/"
           aria-label="Hermes.ai home"
-          className="w-fit shrink-0 rounded transition-opacity hover:opacity-80"
+          className="w-fit shrink-0 rounded"
         >
-          <Logo size={26} />
+          <Logo size={22} />
         </Link>
 
-        <div className="mx-auto my-auto w-full max-w-[340px] py-4">
+        <div className="mx-auto my-auto w-full max-w-[340px] py-4 max-md:pb-1 max-md:pt-5">
           {/* Heading group */}
-          <header className="mb-5">
-            <h1 className="font-display text-[21px] font-semibold leading-tight tracking-[-0.02em] text-white">
+          <header className="mb-5 max-md:mb-4">
+            <h1 className="text-[21px] font-semibold leading-tight tracking-[-0.02em] text-white max-md:text-[18px] max-md:font-medium">
               {title}
             </h1>
             {subtitle && (
-              <p className="mt-1 text-[12.5px] leading-relaxed text-white/55">{subtitle}</p>
+              <p className="mt-1 text-[12.5px] leading-relaxed text-white/55 max-md:text-[12px]">{subtitle}</p>
             )}
           </header>
 
           {children}
-
-          {footer && (
-            <p className="mt-5 text-center text-[12px] text-white/50">{footer}</p>
-          )}
         </div>
+
+        {footer && (
+          <p className="shrink-0 text-center text-[12px] leading-5 text-white/50 max-md:mt-3">
+            {footer}
+          </p>
+        )}
       </div>
 
       <Showcase />
@@ -83,7 +84,7 @@ const AuthLayout = ({ title, subtitle, children, footer }) => (
 export const AuthLink = ({ to, children }) => (
   <Link
     to={to}
-    className="rounded font-medium text-[#ea9e33] underline-offset-4 transition-colors hover:text-[#f5b866] hover:underline"
+    className="rounded font-medium text-[#fff4b3] underline-offset-4 hover:text-white hover:underline"
   >
     {children}
   </Link>

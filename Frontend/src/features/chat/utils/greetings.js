@@ -6,31 +6,27 @@
 const POOLS = {
   morning: [
     "Good morning, {name}",
-    "Rise and shine, {name}",
-    "Morning, {name}. Coffee's ready?",
-    "Fresh start, {name}",
-    "Let's make today count, {name}",
+    "Ready when you are, {name}",
+    "Let's plan the day, {name}",
+    "Let's get started, {name}",
   ],
   afternoon: [
     "Good afternoon, {name}",
-    "Afternoon, {name}",
-    "Hope your day's going well, {name}",
-    "Back at it, {name}?",
     "Let's keep the momentum, {name}",
+    "Ready when you are, {name}",
+    "Let's pick up where you left off, {name}",
   ],
   evening: [
     "Good evening, {name}",
-    "Evening, {name}",
-    "Winding down, {name}?",
-    "How was your day, {name}?",
-    "Evening session, {name}?",
+    "Ready when you are, {name}",
+    "Let's wrap up the day, {name}",
+    "What's next, {name}?",
   ],
   night: [
-    "Burning the midnight oil, {name}?",
-    "Hello, night owl",
-    "Late-night thoughts, {name}?",
-    "Still up, {name}?",
-    "Quiet hours, {name}",
+    "Good evening, {name}",
+    "Ready when you are, {name}",
+    "Working late, {name}?",
+    "Let's finish strong, {name}",
   ],
 };
 

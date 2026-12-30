@@ -79,7 +79,7 @@ const ChatListItem = ({
         <span className="min-w-0 flex-1 truncate">{chat.title || "New chat"}</span>
         {generating && (
           <span
-            className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-accent"
+            className="animate-breathe h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
             aria-label="Generating"
           />
         )}

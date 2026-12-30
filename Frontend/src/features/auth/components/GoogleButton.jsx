@@ -22,9 +22,11 @@ const GIS_SRC = "https://accounts.google.com/gsi/client";
 
 let configPromise = null;
 const loadConfig = () => {
-  configPromise ??= getGoogleConfig().catch(() => {
+  // A failed request is not the same as "not configured": let it reject so
+  // the button can retry, and forget it so the next call asks again.
+  configPromise ??= getGoogleConfig().catch((error) => {
     configPromise = null;
-    return { enabled: false };
+    throw error;
   });
   return configPromise;
 };
@@ -69,11 +71,14 @@ const GoogleIcon = () => (
   </svg>
 );
 
+// Wait before each automatic retry (e.g. while the server restarts)
+const RETRY_DELAYS = [1000, 3000, 6000];
+
 const buttonClass =
-  "flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-white/15 bg-white/[0.06] " +
-  "text-[13px] font-medium text-white transition-colors duration-150 ease-out " +
+  "flex h-10 max-md:h-[38px] w-full items-center justify-center gap-2.5 rounded-md border border-white/15 bg-white/[0.06] " +
+  "text-[13px] font-medium max-md:font-normal text-white " +
   "hover:border-white/25 hover:bg-white/[0.1] active:bg-white/[0.08] " +
-  "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#e08d2e]/25 " +
+  "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#fff4b3]/25 " +
   "disabled:cursor-not-allowed disabled:opacity-60";
 
 const GoogleButton = ({ remember = true, mode = "signin" }) => {
@@ -103,28 +108,38 @@ const GoogleButton = ({ remember = true, mode = "signin" }) => {
   const finishRef = useRef(finishLogin);
   finishRef.current = finishLogin;
 
-  // Load config + GIS script
+  // Load config + GIS script, retrying quietly if either fails.
+  // Clicking the button after a failure bumps `attempt` to start over.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    loadConfig().then(async (cfg) => {
-      if (cancelled) return;
-      if (!cfg?.enabled || !cfg.clientId) {
-        setStatus("disabled");
-        return;
-      }
+    let timer;
+    const load = async (retry) => {
       try {
+        const cfg = await loadConfig();
+        if (cancelled) return;
+        if (!cfg?.enabled || !cfg.clientId) {
+          setStatus("disabled");
+          return;
+        }
         await loadScript();
         if (cancelled) return;
         setConfig(cfg);
         setStatus("ready");
       } catch {
-        if (!cancelled) setStatus("error");
+        if (cancelled) return;
+        setStatus("error");
+        if (retry < RETRY_DELAYS.length) {
+          timer = setTimeout(() => load(retry + 1), RETRY_DELAYS[retry]);
+        }
       }
-    });
+    };
+    load(0);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, []);
+  }, [attempt]);
 
   // Code flow: prepare the popup client
   useEffect(() => {
@@ -208,11 +223,13 @@ const GoogleButton = ({ remember = true, mode = "signin" }) => {
       codeClientRef.current?.requestCode();
       return;
     }
-    toast.show(
-      status === "error"
-        ? "Couldn't load Google sign-in. Check your connection or ad blocker."
-        : "Google sign-in isn't configured on this server yet.",
-    );
+    if (status === "error") {
+      setStatus("loading");
+      setAttempt((n) => n + 1);
+      toast.show("Couldn't reach Google sign-in. Reconnecting, try again in a moment.");
+      return;
+    }
+    toast.show("Google sign-in isn't configured on this server yet.");
   };
 
   return (

@@ -4,6 +4,7 @@ import authRouter from "./routes/auth.routes.js";
 import morgan from "morgan";
 import cors from "cors";
 import chatRouter from "./routes/chat.routes.js";
+import { getAllowedOrigins } from "./config/allowedOrigins.js";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -24,7 +25,7 @@ app.use(morgan("dev"));
 
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || "http://localhost:5173", // Replace with your frontend URL
+    origin: getAllowedOrigins(),
     credentials: true, // Allow cookies to be sent in cross-origin requests
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"], // Specify allowed HTTP methods
   }),

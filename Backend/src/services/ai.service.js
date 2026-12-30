@@ -14,7 +14,7 @@ import {
 
 import { isAIMessageChunk } from "@langchain/core/messages";
 
-import { ChatMistralAI } from "@langchain/mistralai";
+import { ChatGroq } from "@langchain/groq";
 
 import * as z from "zod";
 
@@ -34,12 +34,13 @@ const GEMINI_MODELS = (
   .filter(Boolean);
 
 // ==================================================
-// MISTRAL MODEL (chat titles)
+// GROQ MODEL (chat titles)
 // ==================================================
 
-const mistralModel = new ChatMistralAI({
-  model: "mistral-tiny-latest",
-  apiKey: process.env.MISTRAL_API_KEY,
+const groqModel = new ChatGroq({
+  model: "openai/gpt-oss-20b",
+  apiKey: process.env.GROQ_API_KEY,
+  reasoningEffort: "low", // titles are simple: keep it fast
 });
 
 // ==================================================
@@ -336,8 +337,33 @@ export async function* generateResponse(messages, { signal, onStatus } = {}) {
 // CHAT TITLE GENERATION
 // ==================================================
 
+const TITLE_TIMEOUT_MS = 8000;
+const MAX_FALLBACK_TITLE = 40;
+
+// Used when the title model is unavailable: the start of the user's message
+function fallbackTitle(message) {
+  const text = message.replace(/\s+/g, " ").trim();
+  if (text.length <= MAX_FALLBACK_TITLE) return text;
+  const cut = text.slice(0, MAX_FALLBACK_TITLE);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 15 ? cut.lastIndexOf(" ") : undefined)}…`;
+}
+
+// A title is a nice-to-have: a bad key or an outage at the title provider
+// must never stop the user from starting a chat.
 export async function generateChatTitle(message) {
-  const response = await mistralModel.invoke([
+  try {
+    return (await requestChatTitle(message)) || fallbackTitle(message);
+  } catch (error) {
+    console.warn(
+      "Groq could not create the chat title (check GROQ_API_KEY), using the message instead:",
+      error?.message || error,
+    );
+    return fallbackTitle(message);
+  }
+}
+
+async function requestChatTitle(message) {
+  const response = await groqModel.invoke([
     new SystemMessage(`
 You generate short, natural titles for AI conversations.
 
@@ -381,7 +407,7 @@ Output ONLY the title.
 `),
 
     new HumanMessage(`Create a title for this user's message:\n"${message}"`),
-  ]);
+  ], { signal: AbortSignal.timeout(TITLE_TIMEOUT_MS) });
 
   return response.text
     .replace(/\*\*/g, "")

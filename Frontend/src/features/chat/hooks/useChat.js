@@ -72,22 +72,50 @@ export function useChatSocket() {
       }
     };
 
+    // Chunks can arrive many times per frame. They are collected and applied
+    // once per frame: one render at most, and no added delay.
+    const buffered = new Map();
+    let frame = 0;
+    let timer = 0;
+
+    const flush = () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      frame = 0;
+      timer = 0;
+      const pending = [...buffered];
+      buffered.clear();
+      for (const [chatId, chunk] of pending) {
+        dispatch(appendMessageChunk({ chatId, chunk }));
+      }
+    };
+
+    const scheduleFlush = () => {
+      if (timer) return;
+      frame = requestAnimationFrame(flush);
+      // Frames pause in background tabs and covered windows; text shouldn't
+      timer = setTimeout(flush, 250);
+    };
+
     // AI streaming chunks
     const onChunk = ({ chatId, chunk }) => {
       if (stopRequested.has(String(chatId))) {
         socket.emit("stop-generation", { chatId });
       }
-      dispatch(appendMessageChunk({ chatId, chunk }));
+      buffered.set(chatId, (buffered.get(chatId) ?? "") + chunk);
+      scheduleFlush();
     };
 
     // AI streaming completed
     const onComplete = ({ chatId, messageId, stopped }) => {
+      flush();
       stopRequested.delete(String(chatId));
       dispatch(completeStreaming({ chatId, messageId, stopped }));
     };
 
     // AI streaming error
     const onError = ({ chatId, message }) => {
+      flush();
       stopRequested.delete(String(chatId));
       console.error("AI streaming error:", message);
       dispatch(setError(message));
@@ -103,6 +131,7 @@ export function useChatSocket() {
     // Connection dropped mid-response: chunks for the old socket are lost,
     // but the server still saves the answer, so offer to reload it.
     const onDisconnect = () => {
+      flush();
       const { generating } = store.getState().chat;
       for (const chatId of Object.keys(generating)) {
         dispatch(
@@ -128,6 +157,7 @@ export function useChatSocket() {
       socket.off("ai-complete", onComplete);
       socket.off("ai-error", onError);
       socket.off("disconnect", onDisconnect);
+      flush();
     };
   }, [dispatch, store]);
 }

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { setTheme } from "../ui.slice";
+import { prefersReducedMotion } from "../motion/motion";
 
 const media = () => window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -11,12 +12,26 @@ function applyTheme(resolved, animate) {
   const root = document.documentElement;
   if (root.dataset.theme === resolved) return;
 
-  if (animate) {
-    root.classList.add("theme-transition");
-    window.setTimeout(() => root.classList.remove("theme-transition"), 260);
+  const swap = () => {
+    root.dataset.theme = resolved;
+    root.style.colorScheme = resolved;
+  };
+
+  // Cross-fade the page as one picture (duration in index.css). Animating
+  // every element's own colours instead is slow, makes nested text lag
+  // behind, and can't fade the background gradient. Browsers without view
+  // transitions switch at once.
+  if (!animate || !document.startViewTransition || prefersReducedMotion()) {
+    swap();
+    return;
   }
-  root.dataset.theme = resolved;
-  root.style.colorScheme = resolved;
+
+  // Hold the elements' own colour transitions so only the cross-fade plays
+  root.classList.add("theme-switching");
+  const release = () => root.classList.remove("theme-switching");
+  const transition = document.startViewTransition(swap);
+  transition.ready.catch(() => {}); // skipped (e.g. switched again): fine
+  transition.finished.then(release, release);
 }
 
 /**

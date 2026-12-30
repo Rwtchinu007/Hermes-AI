@@ -9,7 +9,7 @@ const Splash = () => (
     role="status"
     aria-label="Loading Hermes"
   >
-    <HermesMark size={40} className="animate-pulse" />
+    <HermesMark size={34} className="animate-pulse" />
   </div>
 );
 

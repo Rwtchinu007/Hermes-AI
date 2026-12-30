@@ -86,7 +86,7 @@ const Login = () => {
 
       <Divider />
 
-      <form onSubmit={submitForm} className="space-y-4" noValidate>
+      <form onSubmit={submitForm} className="space-y-4 max-md:space-y-3" noValidate>
         <FormError message={error} attempt={attempt} />
 
         <Field label="Email" id="email" error={fieldErrors.email} attempt={attempt}>
@@ -124,7 +124,7 @@ const Login = () => {
             type="checkbox"
             checked={remember}
             onChange={(event) => setRemember(event.target.checked)}
-            className="h-3.5 w-3.5 cursor-pointer rounded-sm accent-[#e08d2e]"
+            className="h-3.5 w-3.5 cursor-pointer rounded-sm accent-[#fff4b3]"
           />
           Keep me signed in for 7 days
         </label>
